@@ -7,19 +7,20 @@
  * spreadsheet ("Dairy Sales HQ"):
  *   1. "Website Data" — Full formatted raw order log (Columns A to Q)
  *                       with daily sequential Order IDs: AOYYYYMMDD-001, -002...
- *   2. "Orderlist"    — Structured A:K rows matching your manual Row 1 headers
- *                       (leaves your Status & Notes columns L:M untouched):
+ *   2. "Orderlist"    — Structured A:L rows matching your Row 1 headers
+ *                       (leaves your Status & Notes columns M:N untouched):
  *                       A: Timestamp (DD/MM/YYYY HH:MMam/pm)
- *                       B: Name
- *                       C: Phone Number
- *                       D: Designation
- *                       E: Department
- *                       F: Floor No.
- *                       G: Milk Qty
- *                       H: Yogurt Qty
- *                       I: Matha Qty
- *                       J: Total Bill
- *                       K: Payment Method
+ *                       B: Order ID (AOYYYYMMDD-001)
+ *                       C: Name
+ *                       D: Phone Number
+ *                       E: Designation
+ *                       F: Department
+ *                       G: Floor No.
+ *                       H: Milk Qty
+ *                       I: Yogurt Qty
+ *                       J: Matha Qty
+ *                       K: Total Bill
+ *                       L: Payment Method
  *
  * DEPLOYMENT STEPS:
  *   1. Open your Google Sheet as the owner (aikhan.work@outlook.com):
@@ -64,6 +65,7 @@ const WEBSITE_DATA_HEADERS = [
 
 const ORDER_LIST_DEFAULT_HEADERS = [
   "Timestamp",
+  "Order ID",
   "Name",
   "Phone Number",
   "Designation",
@@ -324,8 +326,9 @@ function ensureWebsiteDataSheet(ss) {
 }
 
 /**
- * Ensures "Orderlist" sheet exists. Preserves your manually entered A1:K1 headers
- * (as well as Status/Notes in L1:M1).
+ * Ensures "Orderlist" sheet exists. Preserves your manually entered A1:L1 headers
+ * (as well as Status/Notes in M1:N1). If Column B is still "Name" (pre-migration),
+ * automatically inserts "Order ID" between Timestamp (Col A) and Name (Col C).
  */
 function ensureOrderListSheet(ss) {
   let sheet = null;
@@ -337,14 +340,14 @@ function ensureOrderListSheet(ss) {
     sheet = ss.insertSheet(ORDER_LIST_SHEET_NAME);
   }
 
-  const firstRowValues = sheet.getRange(1, 1, 1, 11).getValues()[0];
+  const firstRowValues = sheet.getRange(1, 1, 1, 12).getValues()[0];
   const hasHeader = firstRowValues.some(function (cell) {
     return String(cell).trim() !== "";
   });
 
-  // Only populate A1:K1 if completely blank (never overwrites user-created headers)
+  // Only populate A1:L1 if completely blank (never overwrites user-created headers)
   if (!hasHeader) {
-    const headerRange = sheet.getRange(1, 1, 1, 11);
+    const headerRange = sheet.getRange(1, 1, 1, 12);
     headerRange.setValues([ORDER_LIST_DEFAULT_HEADERS]);
     headerRange
       .setBackground("#127441")
@@ -353,6 +356,16 @@ function ensureOrderListSheet(ss) {
       .setHorizontalAlignment("center")
       .setVerticalAlignment("middle");
     sheet.setFrozenRows(1);
+    return sheet;
+  }
+
+  // Safe one-time migration: if A1 is Timestamp and B1 is Name, insert Order ID at Column B
+  const colA = String(firstRowValues[0] || "").trim().toLowerCase();
+  const colB = String(firstRowValues[1] || "").trim().toLowerCase();
+  if (colA === "timestamp" && colB === "name") {
+    sheet.insertColumnAfter(1);
+    sheet.getRange(1, 2).setValue("Order ID");
+    sheet.setColumnWidth(2, 155);
   }
 
   return sheet;
@@ -438,7 +451,7 @@ function appendToWebsiteData(sheet, order) {
 }
 
 /**
- * Appends Columns A:K to "Order List" without modifying Row 1 headers or Columns L+.
+ * Appends Columns A:L to "Orderlist" without modifying Row 1 headers or Columns M+.
  * Skips direct write only if A2 already contains an ARRAYFORMULA/QUERY pulling from Website Data.
  */
 function appendToOrderList(sheet, order) {
@@ -451,34 +464,36 @@ function appendToOrderList(sheet, order) {
     return -1; // Dynamic formula already auto-syncs from Website Data
   }
 
-  const nextRow = findNextEmptyRowInColumns(sheet, 11);
+  const nextRow = findNextEmptyRowInColumns(sheet, 12);
   const rowData = [
-    order.timestamp,                 // A: Timestamp (DD/MM/YYYY HH:MMam/pm)
-    order.name,                      // B: Name
-    order.phoneNumber,               // C: Phone Number
-    order.designation,               // D: Designation
-    order.department,                // E: Department
-    order.floorNo,                   // F: Floor No.
-    order.milkQty,                   // G: Milk Qty
-    order.yogurtQty,                 // H: Yogurt Qty
-    order.mathaQty,                  // I: Matha Qty
-    order.totalBill,                 // J: Total Bill
-    order.paymentMethodForOrderList  // K: Payment Method
+    order.timestamp,                 // A (1):  Timestamp (DD/MM/YYYY HH:MMam/pm)
+    order.orderId,                   // B (2):  Order ID (AOYYYYMMDD-001)
+    order.name,                      // C (3):  Name
+    order.phoneNumber,               // D (4):  Phone Number
+    order.designation,               // E (5):  Designation
+    order.department,                // F (6):  Department
+    order.floorNo,                   // G (7):  Floor No.
+    order.milkQty,                   // H (8):  Milk Qty
+    order.yogurtQty,                 // I (9):  Yogurt Qty
+    order.mathaQty,                  // J (10): Matha Qty
+    order.totalBill,                 // K (11): Total Bill
+    order.paymentMethodForOrderList  // L (12): Payment Method
   ];
 
-  // Protect Timestamp, Phone Number, and Floor No. as text before writing
+  // Protect Timestamp, Order ID, Phone Number, and Floor No. as text before writing
   sheet.getRange(nextRow, 1).setNumberFormat("@");
-  sheet.getRange(nextRow, 3).setNumberFormat("@");
-  sheet.getRange(nextRow, 6).setNumberFormat("@");
+  sheet.getRange(nextRow, 2).setNumberFormat("@");
+  sheet.getRange(nextRow, 4).setNumberFormat("@");
+  sheet.getRange(nextRow, 7).setNumberFormat("@");
 
-  const rowRange = sheet.getRange(nextRow, 1, 1, 11);
+  const rowRange = sheet.getRange(nextRow, 1, 1, 12);
   rowRange.setValues([rowData]);
   rowRange.setVerticalAlignment("middle");
 
-  sheet.getRange(nextRow, 7).setNumberFormat("0.#").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 8).setNumberFormat("0").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 9).setNumberFormat("0.#").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 10).setNumberFormat("#,##0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 8).setNumberFormat("0.#").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 9).setNumberFormat("0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 10).setNumberFormat("0.#").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 11).setNumberFormat("#,##0").setHorizontalAlignment("right");
 
   return nextRow;
 }
