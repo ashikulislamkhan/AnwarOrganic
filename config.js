@@ -6,7 +6,7 @@
  * paste the generated /exec URL into GOOGLE_APPS_SCRIPT_URL below.
  */
 window.ANWAR_ORGANIC_CONFIG = {
-  GOOGLE_APPS_SCRIPT_URL: "",
+  GOOGLE_APPS_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxTR4JRqGc0vqtfZrIUGjwL01ObP3rRARSCAdhgsRKAed-9sLr9TZazCCal8-o1kcSz/exec",
   SPREADSHEET_ID: "1nggvIMbCElLXczbHrSN5DpV7_nSqLkAVGaG21yvyv1I",
   CONTACT_PHONE_DISPLAY: "01760967766",
   CONTACT_PHONE_HREF: "tel:+8801760967766",

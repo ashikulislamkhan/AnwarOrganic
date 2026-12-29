@@ -1304,6 +1304,16 @@ select.select-input::picker-icon {
   text-decoration: underline;
 }
 
+.footer-copyright {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+  width: 100%;
+  max-width: 480px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* ==========================================================================
    Modals (Order Confirmation & Install Guide)
    ========================================================================== */
