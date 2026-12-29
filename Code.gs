@@ -4,9 +4,10 @@
  * ============================================================================
  *
  * Writes every incoming order atomically to BOTH sheets inside the target
- * spreadsheet:
+ * spreadsheet ("Dairy Sales HQ"):
  *   1. "Website Data" — Full formatted raw order log (Columns A to R)
- *   2. "Order List"   — Structured A:K rows matching your manual Row 1 headers:
+ *   2. "Orderlist"    — Structured A:K rows matching your manual Row 1 headers
+ *                       (leaves your Status & Notes columns L:M untouched):
  *                       A: Timestamp (DD/MM/YYYY HH:MMam/pm)
  *                       B: Name
  *                       C: Phone Number
@@ -36,7 +37,8 @@
 
 const SPREADSHEET_ID = "1nggvIMbCElLXczbHrSN5DpV7_nSqLkAVGaG21yvyv1I";
 const WEBSITE_DATA_SHEET_NAME = "Website Data";
-const ORDER_LIST_SHEET_NAME = "Order List";
+const ORDER_LIST_SHEET_NAME = "Orderlist";
+const ORDER_LIST_FALLBACK_NAMES = ["Orderlist", "Order List"];
 const TIMEZONE = "Asia/Dhaka";
 
 const WEBSITE_DATA_HEADERS = [
@@ -294,10 +296,15 @@ function ensureWebsiteDataSheet(ss) {
 }
 
 /**
- * Ensures "Order List" sheet exists. Preserves your manually entered A1:K1 headers.
+ * Ensures "Orderlist" sheet exists. Preserves your manually entered A1:K1 headers
+ * (as well as Status/Notes in L1:M1).
  */
 function ensureOrderListSheet(ss) {
-  let sheet = ss.getSheetByName(ORDER_LIST_SHEET_NAME);
+  let sheet = null;
+  for (var i = 0; i < ORDER_LIST_FALLBACK_NAMES.length; i++) {
+    sheet = ss.getSheetByName(ORDER_LIST_FALLBACK_NAMES[i]);
+    if (sheet) break;
+  }
   if (!sheet) {
     sheet = ss.insertSheet(ORDER_LIST_SHEET_NAME);
   }
