@@ -26,7 +26,7 @@ window.ANWAR_ORGANIC_CONFIG = {
       minOrder: 0.5,
       step: 0.5,
       unitPricePerStep: 50,
-      rateLabel: "50 Tk per 0.5 Liter"
+      rateLabel: "100 Tk per Liter"
     },
     yogurt: {
       name: "Yogurt",
@@ -35,7 +35,7 @@ window.ANWAR_ORGANIC_CONFIG = {
       minOrder: 1,
       step: 1,
       unitPricePerStep: 300,
-      rateLabel: "300 Tk per 1 Kg"
+      rateLabel: "300 Tk per Kg"
     },
     matha: {
       name: "Matha",
@@ -44,7 +44,7 @@ window.ANWAR_ORGANIC_CONFIG = {
       minOrder: 0.5,
       step: 0.5,
       unitPricePerStep: 100,
-      rateLabel: "100 Tk per 0.5 Liter"
+      rateLabel: "200 Tk per Liter"
     }
   }
 };

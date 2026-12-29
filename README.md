@@ -11,9 +11,9 @@ Progressive Web App for Anwar Organic's daily headquarters dairy ordering and sa
 
 | Item | Unit | Minimum Order | Allowed Step | Price |
 | --- | --- | --- | --- | --- |
-| Milk | Liter(s) | 0.5 | Multiples of 0.5 (0.5, 1, 1.5...) | 50 Tk per 0.5 Liter |
-| Yogurt | Kg | 1 | Whole numbers (1, 2, 3...) | 300 Tk per 1 Kg |
-| Matha | Liter(s) | 0.5 | Multiples of 0.5 (0.5, 1, 1.5...) | 100 Tk per 0.5 Liter |
+| Milk | Liter(s) | 0.5 | Multiples of 0.5 (0.5, 1, 1.5...) | 100 Tk per Liter (50 Tk / 0.5 L) |
+| Yogurt | Kg | 1 | Whole numbers (1, 2, 3...) | 300 Tk per Kg |
+| Matha | Liter(s) | 0.5 | Multiples of 0.5 (0.5, 1, 1.5...) | 200 Tk per Liter (100 Tk / 0.5 L) |
 
 ## Payment Methods
 
@@ -24,7 +24,7 @@ Progressive Web App for Anwar Organic's daily headquarters dairy ordering and sa
 ## Connecting the Google Sheets Backend (`Code.gs`)
 
 Every submitted order automatically logs to both tabs of your **Dairy Sales HQ** spreadsheet (`1nggvIMbCElLXczbHrSN5DpV7_nSqLkAVGaG21yvyv1I`):
-- **`Website Data`** — Full formatted raw record (Order ID, Timestamp, ISO Timestamp, customer fields, item quantities & subtotals, Total Bill, Payment Method, bKash Transaction ID).
+- **`Website Data`** — Full formatted raw record (daily sequential Order ID `AOYYYYMMDD-001`, Timestamp, customer fields, item quantities & subtotals, Total Bill, Payment Method, bKash Transaction ID, Source).
 - **`Orderlist`** — Automatically appends Columns `A:K` (`Timestamp` in `DD/MM/YYYY HH:MMam/pm`, `Name`, `Phone Number`, `Designation`, `Department`, `Floor No.`, `Milk Qty`, `Yogurt Qty`, `Matha Qty`, `Total Bill`, `Payment Method`) while preserving your Row 1 headers and leaving `Status` (Col L) and `Notes` (Col M) untouched.
 
 ### 2-Minute Apps Script Setup

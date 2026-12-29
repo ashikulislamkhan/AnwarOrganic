@@ -1420,8 +1420,41 @@ select.select-input::picker-icon {
   border: 1px solid var(--hairline);
 }
 
+.confirm-order-id {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  background-color: var(--green-50);
+  border: 1px solid var(--green-border);
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.confirm-order-id__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.confirm-order-id__label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--green-600);
+}
+
+.confirm-order-id__val {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+}
+
 .confirm-receipt {
-  margin-top: 18px;
+  margin-top: 12px;
   padding: 14px 16px;
   background-color: var(--bg-subtle);
   border: 1px solid var(--hairline);

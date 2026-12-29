@@ -10,7 +10,8 @@
 
   const STORAGE_KEYS = {
     PROFILE: "anwar_organic_hq_profile_v1",
-    PENDING_QUEUE: "anwar_organic_pending_orders_v1"
+    PENDING_QUEUE: "anwar_organic_pending_orders_v1",
+    LOCAL_SEQ: "anwar_organic_local_seq_v1"
   };
 
   // App state
@@ -80,6 +81,8 @@
     orderNowSpinner: document.getElementById("orderNowSpinner"),
 
     confirmationModal: document.getElementById("confirmationModal"),
+    confirmOrderIdValue: document.getElementById("confirmOrderIdValue"),
+    copyOrderIdBtn: document.getElementById("copyOrderIdBtn"),
     confirmReceipt: document.getElementById("confirmReceipt"),
     confirmSyncNote: document.getElementById("confirmSyncNote"),
     newOrderBtn: document.getElementById("newOrderBtn"),
@@ -500,18 +503,27 @@
      Order Submission & Offline Queue Sync
      ======================================================================== */
 
-  function generateOrderId(date) {
+  function formatDateYMD(date) {
     const pad = (n) => String(n).padStart(2, "0");
-    const stamp =
-      date.getFullYear() +
-      pad(date.getMonth() + 1) +
-      pad(date.getDate()) +
-      "-" +
-      pad(date.getHours()) +
-      pad(date.getMinutes()) +
-      pad(date.getSeconds());
-    const rand = Math.floor(100 + Math.random() * 900);
-    return `AO-${stamp}-${rand}`;
+    return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
+  }
+
+  function generateFallbackOrderId(date, isOffline) {
+    const ymd = formatDateYMD(date);
+    if (isOffline) {
+      return `AO${ymd}-PENDING`;
+    }
+    let nextSeq = 1;
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.LOCAL_SEQ);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && parsed.ymd === ymd && Number.isInteger(parsed.seq)) {
+        nextSeq = parsed.seq + 1;
+      }
+      localStorage.setItem(STORAGE_KEYS.LOCAL_SEQ, JSON.stringify({ ymd, seq: nextSeq }));
+    } catch (_) {}
+    const seqStr = String(nextSeq).padStart(3, "0");
+    return `AO${ymd}-${seqStr}`;
   }
 
   function buildOrderPayload() {
@@ -528,9 +540,8 @@
     const transactionId = paymentMethod === "bKash" ? el.transactionId.value.trim().toUpperCase() : "";
 
     return {
-      orderId: generateOrderId(now),
+      orderId: "",
       timestamp: formattedTs,
-      isoTimestamp: now.toISOString(),
       name: el.customerName.value.trim(),
       phoneNumber: el.phoneNumber.value.trim(),
       designation: el.designation.value.trim(),
@@ -660,6 +671,14 @@
         ? `bKash (${payload.transactionId})`
         : payload.paymentMethod;
 
+    const displayOrderId = payload.orderId || generateFallbackOrderId(new Date(), false);
+    el.confirmOrderIdValue.textContent = displayOrderId;
+    el.copyOrderIdBtn.dataset.copy = displayOrderId;
+    el.copyOrderIdBtn.setAttribute("aria-label", `Copy Order ID ${displayOrderId}`);
+    el.copyOrderIdBtn.classList.remove("is-copied");
+    const copySpan = el.copyOrderIdBtn.querySelector("span");
+    if (copySpan) copySpan.textContent = "Copy";
+
     el.confirmReceipt.innerHTML = `
       <div class="confirm-receipt__row">
         <span class="confirm-receipt__label">Timestamp</span>
@@ -734,29 +753,40 @@
 
     try {
       if (!navigator.onLine && (CFG.GOOGLE_APPS_SCRIPT_URL || "").trim()) {
+        payload.orderId = generateFallbackOrderId(new Date(), true);
         enqueueOfflineOrder(payload);
         showConfirmationModal(
           payload,
-          "You appear to be offline. Your order has been saved and will sync automatically when reconnected."
+          "You appear to be offline. Your order has been saved and will receive its final Order ID automatically when synced."
         );
         return;
       }
 
       const result = await sendPayloadToBackend(payload);
       if (result.mode === "demo") {
+        payload.orderId = generateFallbackOrderId(new Date(), false);
         showConfirmationModal(
           payload,
           "Preview mode: Add your deployed Google Apps Script URL to config.js to record live orders into Google Sheets."
         );
       } else {
+        if (result.serverData && result.serverData.orderId) {
+          payload.orderId = result.serverData.orderId;
+        } else {
+          payload.orderId = generateFallbackOrderId(new Date(), false);
+        }
+        if (result.serverData && result.serverData.timestamp) {
+          payload.timestamp = result.serverData.timestamp;
+        }
         showConfirmationModal(payload, "");
       }
     } catch (err) {
       if (!navigator.onLine) {
+        payload.orderId = generateFallbackOrderId(new Date(), true);
         enqueueOfflineOrder(payload);
         showConfirmationModal(
           payload,
-          "Connection interrupted. Your order has been queued locally and will sync automatically."
+          "Connection interrupted. Your order has been queued locally and will receive its final Order ID automatically when synced."
         );
       } else {
         el.submitErrorBanner.textContent =

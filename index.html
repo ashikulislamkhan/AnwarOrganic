@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Anwar Organic — Daily HQ Sales & Order Portal</title>
+  <title>Anwar Organic - Order Portal for HQ</title>
   <meta name="description" content="Order fresh Anwar Organic Milk, Yogurt, and Matha for daily headquarters pickup at The Reception (14th Floor).">
   <meta name="theme-color" content="#127441">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -219,7 +219,7 @@
                 <div class="item-copy">
                   <div class="item-name-line">
                     <label for="qty-milk" class="item-name">Milk</label>
-                    <span class="item-rate mono">50 Tk / 0.5 L</span>
+                    <span class="item-rate mono">100 Tk per Liter</span>
                   </div>
                   <p class="item-rule">Min 0.5 Liter · Multiples of 0.5 (0.5, 1, 1.5...)</p>
                   <p class="item-error" id="err-milk" role="alert"></p>
@@ -283,7 +283,7 @@
                 <div class="item-copy">
                   <div class="item-name-line">
                     <label for="qty-yogurt" class="item-name">Yogurt</label>
-                    <span class="item-rate mono">300 Tk / 1 Kg</span>
+                    <span class="item-rate mono">300 Tk per Kg</span>
                   </div>
                   <p class="item-rule">Min 1 Kg · Whole numbers (1, 2, 3...)</p>
                   <p class="item-error" id="err-yogurt" role="alert"></p>
@@ -348,7 +348,7 @@
                 <div class="item-copy">
                   <div class="item-name-line">
                     <label for="qty-matha" class="item-name">Matha</label>
-                    <span class="item-rate mono">100 Tk / 0.5 L</span>
+                    <span class="item-rate mono">200 Tk per Liter</span>
                   </div>
                   <p class="item-rule">Min 0.5 Liter · Multiples of 0.5 (0.5, 1, 1.5...)</p>
                   <p class="item-error" id="err-matha" role="alert"></p>
@@ -633,6 +633,20 @@
       </div>
 
       <div id="confirmSyncNote" class="modal-sync-note" hidden></div>
+
+      <div class="confirm-order-id" id="confirmOrderIdBox">
+        <div class="confirm-order-id__info">
+          <span class="confirm-order-id__label">Order ID</span>
+          <span id="confirmOrderIdValue" class="confirm-order-id__val mono">AO--------</span>
+        </div>
+        <button type="button" id="copyOrderIdBtn" class="btn-copy" data-copy="" aria-label="Copy Order ID">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span>Copy</span>
+        </button>
+      </div>
 
       <div class="confirm-receipt" id="confirmReceipt">
         <!-- Populated dynamically with the placed order recap -->

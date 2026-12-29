@@ -5,7 +5,8 @@
  *
  * Writes every incoming order atomically to BOTH sheets inside the target
  * spreadsheet ("Dairy Sales HQ"):
- *   1. "Website Data" — Full formatted raw order log (Columns A to R)
+ *   1. "Website Data" — Full formatted raw order log (Columns A to Q)
+ *                       with daily sequential Order IDs: AOYYYYMMDD-001, -002...
  *   2. "Orderlist"    — Structured A:K rows matching your manual Row 1 headers
  *                       (leaves your Status & Notes columns L:M untouched):
  *                       A: Timestamp (DD/MM/YYYY HH:MMam/pm)
@@ -44,7 +45,6 @@ const TIMEZONE = "Asia/Dhaka";
 const WEBSITE_DATA_HEADERS = [
   "Order ID",
   "Timestamp",
-  "ISO Timestamp",
   "Name",
   "Phone Number",
   "Designation",
@@ -104,11 +104,12 @@ function doPost(e) {
     }
 
     const data = JSON.parse(e.postData.contents);
-    const validated = validateAndNormalizeOrder(data);
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
     const websiteDataSheet = ensureWebsiteDataSheet(ss);
     const orderListSheet = ensureOrderListSheet(ss);
+
+    const validated = validateAndNormalizeOrder(data, websiteDataSheet);
 
     const websiteRowIndex = appendToWebsiteData(websiteDataSheet, validated);
     const orderListRowIndex = appendToOrderList(orderListSheet, validated);
@@ -146,9 +147,40 @@ function testSetup() {
 }
 
 /**
- * Validates quantities, enforces business rules, and recomputes Total Bill server-side.
+ * Generates daily sequential Order ID: AOYYYYMMDD-001, AOYYYYMMDD-002, ...
+ * Runs inside LockService so concurrent orders never receive duplicate IDs.
  */
-function validateAndNormalizeOrder(data) {
+function generateNextOrderId(websiteDataSheet, date) {
+  const dateStr = Utilities.formatDate(date, TIMEZONE, "yyyyMMdd");
+  const prefix = "AO" + dateStr + "-";
+  const pattern = new RegExp("^AO" + dateStr + "-(\\d+)$");
+
+  let maxSeq = 0;
+  const lastRow = websiteDataSheet.getLastRow();
+  if (lastRow >= 2) {
+    const existingIds = websiteDataSheet.getRange(2, 1, lastRow - 1, 1).getValues();
+    for (var i = 0; i < existingIds.length; i++) {
+      var idVal = String(existingIds[i][0] || "").trim();
+      var match = idVal.match(pattern);
+      if (match) {
+        var seq = parseInt(match[1], 10);
+        if (!isNaN(seq) && seq > maxSeq) {
+          maxSeq = seq;
+        }
+      }
+    }
+  }
+
+  const nextSeq = maxSeq + 1;
+  const seqStr = nextSeq < 1000 ? ("000" + nextSeq).slice(-3) : String(nextSeq);
+  return prefix + seqStr;
+}
+
+/**
+ * Validates quantities, enforces business rules, assigns sequential Order ID,
+ * and recomputes Total Bill server-side.
+ */
+function validateAndNormalizeOrder(data, websiteDataSheet) {
   const name = cleanText(data.name);
   const phoneNumber = cleanText(data.phoneNumber);
   const designation = cleanText(data.designation);
@@ -183,9 +215,9 @@ function validateAndNormalizeOrder(data) {
   }
 
   // Exact official formula:
-  // Milk: 50 Tk per 0.5 Liter  (= 100 Tk / Liter)
-  // Yogurt: 300 Tk per 1 Kg    (= 300 Tk / Kg)
-  // Matha: 100 Tk per 0.5 Liter (= 200 Tk / Liter)
+  // Milk: 100 Tk per Liter  (50 Tk per 0.5 Liter)
+  // Yogurt: 300 Tk per Kg   (300 Tk per 1 Kg)
+  // Matha: 200 Tk per Liter (100 Tk per 0.5 Liter)
   const milkAmount = Math.round(milkQty * 2) * 50;
   const yogurtAmount = Math.round(yogurtQty) * 300;
   const mathaAmount = Math.round(mathaQty * 2) * 100;
@@ -193,15 +225,11 @@ function validateAndNormalizeOrder(data) {
 
   const now = new Date();
   const formattedTimestamp = formatDhakaTimestamp(now);
-  const isoTimestamp = Utilities.formatDate(now, TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
-  const orderId =
-    cleanText(data.orderId) ||
-    "AO-" + Utilities.formatDate(now, TIMEZONE, "yyyyMMdd-HHmmss") + "-" + Math.floor(100 + Math.random() * 900);
+  const orderId = generateNextOrderId(websiteDataSheet, now);
 
   return {
     orderId: orderId,
     timestamp: formattedTimestamp,
-    isoTimestamp: isoTimestamp,
     name: name,
     phoneNumber: phoneNumber,
     designation: designation,
@@ -284,7 +312,7 @@ function ensureWebsiteDataSheet(ss) {
     sheet.setFrozenRows(1);
 
     const widths = [
-      160, 160, 190, 165, 130, 150, 150, 100,
+      155, 160, 165, 130, 150, 150, 100,
       100, 120, 110, 130, 105, 125, 120, 175, 165, 165
     ];
     for (var i = 0; i < widths.length; i++) {
@@ -351,37 +379,37 @@ function findNextEmptyRowInColumns(sheet, numCols) {
 }
 
 /**
- * Appends a well-formatted raw record to "Website Data" (Columns A:R)
+ * Appends a well-formatted raw record to "Website Data" (Columns A:Q)
  */
 function appendToWebsiteData(sheet, order) {
   const nextRow = findNextEmptyRowInColumns(sheet, WEBSITE_DATA_HEADERS.length);
   const rowData = [
-    order.orderId,
-    order.timestamp,
-    order.isoTimestamp,
-    order.name,
-    order.phoneNumber,
-    order.designation,
-    order.department,
-    order.floorNo,
-    order.milkQty,
-    order.milkAmount,
-    order.yogurtQty,
-    order.yogurtAmount,
-    order.mathaQty,
-    order.mathaAmount,
-    order.totalBill,
-    order.paymentMethod,
-    order.transactionId,
-    order.source
+    order.orderId,       // A (1): Order ID (AOYYYYMMDD-001)
+    order.timestamp,     // B (2): Timestamp (DD/MM/YYYY HH:MMam/pm)
+    order.name,          // C (3): Name
+    order.phoneNumber,   // D (4): Phone Number
+    order.designation,   // E (5): Designation
+    order.department,    // F (6): Department
+    order.floorNo,       // G (7): Floor No.
+    order.milkQty,       // H (8): Milk Qty (L)
+    order.milkAmount,    // I (9): Milk Amount (Tk)
+    order.yogurtQty,     // J (10): Yogurt Qty (Kg)
+    order.yogurtAmount,  // K (11): Yogurt Amount (Tk)
+    order.mathaQty,      // L (12): Matha Qty (L)
+    order.mathaAmount,   // M (13): Matha Amount (Tk)
+    order.totalBill,     // N (14): Total Bill (Tk)
+    order.paymentMethod, // O (15): Payment Method
+    order.transactionId, // P (16): bKash Transaction ID
+    order.source         // Q (17): Source
   ];
 
   const rowRange = sheet.getRange(nextRow, 1, 1, rowData.length);
-  // Set plain-text format on Timestamp & Phone BEFORE writing so Sheets keeps DD/MM/YYYY and leading 0
+  // Set plain-text format on Order ID, Timestamp, Phone, Floor & TrxID BEFORE writing
+  sheet.getRange(nextRow, 1).setNumberFormat("@");
   sheet.getRange(nextRow, 2).setNumberFormat("@");
-  sheet.getRange(nextRow, 5).setNumberFormat("@");
-  sheet.getRange(nextRow, 8).setNumberFormat("@");
-  sheet.getRange(nextRow, 17).setNumberFormat("@");
+  sheet.getRange(nextRow, 4).setNumberFormat("@");
+  sheet.getRange(nextRow, 7).setNumberFormat("@");
+  sheet.getRange(nextRow, 16).setNumberFormat("@");
 
   rowRange.setValues([rowData]);
 
@@ -393,14 +421,14 @@ function appendToWebsiteData(sheet, order) {
     .setVerticalAlignment("middle")
     .setBorder(true, true, true, true, true, true, "#E0E7E2", SpreadsheetApp.BorderStyle.SOLID);
 
-  sheet.getRange(nextRow, 9).setNumberFormat("0.#").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 10).setNumberFormat("#,##0").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 11).setNumberFormat("0").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 12).setNumberFormat("#,##0").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 13).setNumberFormat("0.#").setHorizontalAlignment("right");
-  sheet.getRange(nextRow, 14).setNumberFormat("#,##0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 8).setNumberFormat("0.#").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 9).setNumberFormat("#,##0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 10).setNumberFormat("0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 11).setNumberFormat("#,##0").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 12).setNumberFormat("0.#").setHorizontalAlignment("right");
+  sheet.getRange(nextRow, 13).setNumberFormat("#,##0").setHorizontalAlignment("right");
   sheet
-    .getRange(nextRow, 15)
+    .getRange(nextRow, 14)
     .setNumberFormat("#,##0")
     .setFontWeight("bold")
     .setFontColor("#127441")
