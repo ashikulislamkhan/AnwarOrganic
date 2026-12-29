@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Anwar Organic — Daily HQ Sales & Order Portal</title>
+  <meta name="description" content="Order fresh Anwar Organic Milk, Yogurt, and Matha for daily headquarters pickup at The Reception (14th Floor).">
+  <meta name="theme-color" content="#127441">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Anwar Organic">
+
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/icons/favicon.png">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Brand Accent Bar -->
+  <div class="brand-top-rule" aria-hidden="true">
+    <span class="brand-top-rule__green"></span>
+    <span class="brand-top-rule__red"></span>
+  </div>
+
+  <!-- Top Header -->
+  <header class="site-header">
+    <div class="container header-bar">
+      <a href="./" class="brand-lockup" aria-label="Anwar Organic Home">
+        <img
+          src="./assets/anwar-organic-logo-web.png"
+          alt="Anwar Organic"
+          class="brand-logo"
+          width="62"
+          height="60"
+        >
+        <div class="brand-meta">
+          <span class="brand-meta__title">Daily HQ Sales</span>
+          <span class="brand-meta__sub">14th Floor Reception Desk</span>
+        </div>
+      </a>
+
+      <button type="button" id="installAppBtn" class="btn btn--install">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span id="installAppLabel">Install App</span>
+      </button>
+    </div>
+
+    <div class="container action-strip">
+      <div class="action-strip__heading">
+        <span class="heading-seal" aria-hidden="true"></span>
+        <div>
+          <h1 class="page-title">ORDER NOW</h1>
+          <p class="page-subtitle">Fresh dairy orders for Anwar HQ staff</p>
+        </div>
+      </div>
+
+      <a href="tel:+8801760967766" class="btn btn--contact" aria-label="Contact Us at 01760967766">
+        <svg class="icon icon--red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+        <span>Contact Us</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Pending Offline Orders Banner (hidden unless queued orders exist) -->
+  <div id="syncBanner" class="sync-banner" hidden>
+    <div class="container sync-banner__inner">
+      <div class="sync-banner__text">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+        <span id="syncBannerMsg">1 offline order waiting to sync</span>
+      </div>
+      <button type="button" id="retrySyncBtn" class="btn btn--small">Sync Now</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="container main-content">
+    <form id="orderForm" class="order-layout" novalidate>
+      <!-- Left Column: Order Entry Form -->
+      <div class="form-column">
+
+        <!-- Auto-Filled Order Timestamp Bar (Signature Detail) -->
+        <section class="timestamp-bar" aria-label="Order Timestamp">
+          <div class="timestamp-bar__label">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Order Timestamp</span>
+          </div>
+          <div class="timestamp-bar__value-wrap">
+            <output id="orderTimestampDisplay" class="timestamp-value mono" aria-live="off">--/--/---- --:--am</output>
+            <input type="hidden" id="orderTimestampInput" name="timestamp">
+          </div>
+        </section>
+
+        <!-- Customer Details Card -->
+        <section class="card" aria-labelledby="customerDetailsHeading">
+          <div class="card__header">
+            <h2 id="customerDetailsHeading" class="card__title">Customer Details</h2>
+            <button type="button" id="clearProfileBtn" class="text-action" hidden>Clear saved info</button>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="customerName" class="field__label">Name <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="customerName"
+                name="name"
+                class="input"
+                placeholder="Enter full name"
+                autocomplete="name"
+                required
+              >
+              <p class="field__error" id="err-customerName" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="phoneNumber" class="field__label">Phone Number <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="tel"
+                id="phoneNumber"
+                name="phone"
+                class="input mono-input"
+                placeholder="01XXXXXXXXX"
+                inputmode="tel"
+                autocomplete="tel"
+                required
+              >
+              <p class="field__error" id="err-phoneNumber" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="designation" class="field__label">Designation <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="designation"
+                name="designation"
+                class="input"
+                placeholder="e.g. Executive, Manager"
+                autocomplete="organization-title"
+                required
+              >
+              <p class="field__error" id="err-designation" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="department" class="field__label">Department <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="department"
+                name="department"
+                class="input"
+                placeholder="e.g. Finance, Operations"
+                required
+              >
+              <p class="field__error" id="err-department" role="alert"></p>
+            </div>
+
+            <div class="field">
+              <label for="floorNo" class="field__label">Floor No. <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="floorNo"
+                name="floor"
+                class="input"
+                placeholder="e.g. 12th Floor"
+                required
+              >
+              <p class="field__error" id="err-floorNo" role="alert"></p>
+            </div>
+
+            <div class="field-hint-box" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                <circle cx="12" cy="10" r="3"/>
+              </svg>
+              <div>
+                <span class="field-hint-box__title">HQ Pickup Point</span>
+                <span class="field-hint-box__desc">The Reception (14th Floor)</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Select Items Card -->
+        <section class="card card--items" aria-labelledby="selectItemsHeading">
+          <div class="card__header">
+            <div>
+              <h2 id="selectItemsHeading" class="card__title">Select Items</h2>
+              <p class="card__desc">Use the top and bottom buttons or type an allowed quantity</p>
+            </div>
+          </div>
+
+          <div class="items-list" role="group" aria-label="Dairy products">
+            <!-- Milk -->
+            <div class="item-row" data-product="milk" id="row-milk">
+              <div class="item-info">
+                <div class="item-icon" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M8 2h8"/>
+                    <path d="M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"/>
+                    <path d="M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"/>
+                  </svg>
+                </div>
+                <div class="item-copy">
+                  <div class="item-name-line">
+                    <label for="qty-milk" class="item-name">Milk</label>
+                    <span class="item-rate mono">50 Tk / 0.5 L</span>
+                  </div>
+                  <p class="item-rule">Min 0.5 Liter · Multiples of 0.5 (0.5, 1, 1.5...)</p>
+                  <p class="item-error" id="err-milk" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="item-controls">
+                <span class="item-subtotal mono" id="sub-milk">0 Tk</span>
+                <div class="stepper-group">
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--up"
+                      data-action="inc"
+                      data-product="milk"
+                      aria-label="Increase Milk quantity by 0.5 Liter"
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="18 15 12 9 6 15"/>
+                      </svg>
+                    </button>
+                    <input
+                      type="text"
+                      id="qty-milk"
+                      name="milkQty"
+                      class="stepper__input mono"
+                      value="0"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-label="Milk quantity in Liters"
+                    >
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--down"
+                      data-action="dec"
+                      data-product="milk"
+                      aria-label="Decrease Milk quantity by 0.5 Liter"
+                      disabled
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <span class="item-unit">Liter(s)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Yogurt -->
+            <div class="item-row" data-product="yogurt" id="row-yogurt">
+              <div class="item-info">
+                <div class="item-icon" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 10h14"/>
+                    <path d="M6 10l1.2 8.2A2 2 0 0 0 9.18 20h5.64a2 2 0 0 0 1.98-1.8L18 10"/>
+                    <path d="M4 7a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7z"/>
+                    <path d="M9 14h6"/>
+                  </svg>
+                </div>
+                <div class="item-copy">
+                  <div class="item-name-line">
+                    <label for="qty-yogurt" class="item-name">Yogurt</label>
+                    <span class="item-rate mono">300 Tk / 1 Kg</span>
+                  </div>
+                  <p class="item-rule">Min 1 Kg · Whole numbers (1, 2, 3...)</p>
+                  <p class="item-error" id="err-yogurt" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="item-controls">
+                <span class="item-subtotal mono" id="sub-yogurt">0 Tk</span>
+                <div class="stepper-group">
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--up"
+                      data-action="inc"
+                      data-product="yogurt"
+                      aria-label="Increase Yogurt quantity by 1 Kg"
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="18 15 12 9 6 15"/>
+                      </svg>
+                    </button>
+                    <input
+                      type="text"
+                      id="qty-yogurt"
+                      name="yogurtQty"
+                      class="stepper__input mono"
+                      value="0"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      aria-label="Yogurt quantity in Kg"
+                    >
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--down"
+                      data-action="dec"
+                      data-product="yogurt"
+                      aria-label="Decrease Yogurt quantity by 1 Kg"
+                      disabled
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <span class="item-unit">Kg</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Matha -->
+            <div class="item-row" data-product="matha" id="row-matha">
+              <div class="item-info">
+                <div class="item-icon" aria-hidden="true">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 8h1a4 4 0 0 1 0 8h-1"/>
+                    <path d="M5 8h12v9a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V8z"/>
+                    <line x1="7" y1="4" x2="7" y2="6"/>
+                    <line x1="11" y1="3" x2="11" y2="6"/>
+                    <line x1="15" y1="4" x2="15" y2="6"/>
+                  </svg>
+                </div>
+                <div class="item-copy">
+                  <div class="item-name-line">
+                    <label for="qty-matha" class="item-name">Matha</label>
+                    <span class="item-rate mono">100 Tk / 0.5 L</span>
+                  </div>
+                  <p class="item-rule">Min 0.5 Liter · Multiples of 0.5 (0.5, 1, 1.5...)</p>
+                  <p class="item-error" id="err-matha" role="alert"></p>
+                </div>
+              </div>
+
+              <div class="item-controls">
+                <span class="item-subtotal mono" id="sub-matha">0 Tk</span>
+                <div class="stepper-group">
+                  <div class="stepper">
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--up"
+                      data-action="inc"
+                      data-product="matha"
+                      aria-label="Increase Matha quantity by 0.5 Liter"
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="18 15 12 9 6 15"/>
+                      </svg>
+                    </button>
+                    <input
+                      type="text"
+                      id="qty-matha"
+                      name="mathaQty"
+                      class="stepper__input mono"
+                      value="0"
+                      inputmode="decimal"
+                      autocomplete="off"
+                      aria-label="Matha quantity in Liters"
+                    >
+                    <button
+                      type="button"
+                      class="stepper__btn stepper__btn--down"
+                      data-action="dec"
+                      data-product="matha"
+                      aria-label="Decrease Matha quantity by 0.5 Liter"
+                      disabled
+                    >
+                      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="6 9 12 15 18 9"/>
+                      </svg>
+                    </button>
+                  </div>
+                  <span class="item-unit">Liter(s)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="items-general-error" id="err-items" role="alert"></p>
+
+          <!-- Auto-calculated Total Bill Strip -->
+          <div class="total-strip">
+            <div>
+              <span class="total-strip__label">Total Bill</span>
+              <span class="total-strip__meta">Automatically calculated</span>
+            </div>
+            <output id="totalBillDisplay" class="total-strip__amount mono" aria-live="polite">0 Tk</output>
+          </div>
+        </section>
+
+        <!-- Select Payment Method Card -->
+        <section class="card" aria-labelledby="paymentMethodHeading">
+          <div class="card__header">
+            <h2 id="paymentMethodHeading" class="card__title">Select Payment Method</h2>
+          </div>
+
+          <div class="field">
+            <label for="paymentMethod" class="field__label">Payment Method <span class="req" aria-hidden="true">*</span></label>
+            <div class="select-wrap">
+              <select id="paymentMethod" name="paymentMethod" class="input select-input" required>
+                <option value="" selected disabled>Choose payment method</option>
+                <option value="Cash (Reception)">Cash (Reception)</option>
+                <option value="Cash (Business Analyst)">Cash (Business Analyst)</option>
+                <option value="bKash">bKash</option>
+              </select>
+              <svg class="select-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 12 15 18 9"/>
+              </svg>
+            </div>
+            <p class="field__error" id="err-paymentMethod" role="alert"></p>
+          </div>
+
+          <!-- bKash Payment Details Window (Revealed when bKash is selected) -->
+          <div id="bkashPanel" class="bkash-panel" hidden>
+            <div class="bkash-panel__head">
+              <div class="bkash-panel__title-wrap">
+                <svg class="icon icon--red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="5" width="20" height="14" rx="2"/>
+                  <line x1="2" y1="10" x2="22" y2="10"/>
+                </svg>
+                <h3 class="bkash-panel__title">bKash Payment Details</h3>
+              </div>
+              <span class="bkash-tag">SEND MONEY</span>
+            </div>
+
+            <div class="bkash-details">
+              <div class="bkash-detail-row">
+                <div>
+                  <span class="bkash-detail-row__label">bKash (Personal) Number</span>
+                  <div class="bkash-detail-row__val mono">01753932582</div>
+                </div>
+                <button type="button" class="btn-copy" data-copy="01753932582" aria-label="Copy bKash number 01753932582">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+
+              <div class="bkash-detail-row">
+                <div>
+                  <span class="bkash-detail-row__label">Must Add Reference Before Sending</span>
+                  <div class="bkash-detail-row__val mono">AnwarOrganic</div>
+                </div>
+                <button type="button" class="btn-copy" data-copy="AnwarOrganic" aria-label="Copy reference AnwarOrganic">
+                  <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                  </svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+
+              <div class="bkash-detail-row bkash-detail-row--amount">
+                <span class="bkash-detail-row__label">Amount to Send</span>
+                <span id="bkashAmountDisplay" class="bkash-detail-row__amount mono">0 Tk</span>
+              </div>
+            </div>
+
+            <ol class="bkash-steps">
+              <li>Open bKash and select <strong>Send Money</strong> to <strong>01753932582</strong> (Personal).</li>
+              <li>Must add Reference: <strong>AnwarOrganic</strong> before sending.</li>
+              <li>Must copy the <strong>Transaction ID</strong> from bKash and paste it below.</li>
+            </ol>
+
+            <div class="field bkash-trx-field">
+              <label for="transactionId" class="field__label">Transaction ID <span class="req" aria-hidden="true">*</span></label>
+              <input
+                type="text"
+                id="transactionId"
+                name="transactionId"
+                class="input mono-input"
+                placeholder="Paste bKash Transaction ID"
+                autocomplete="off"
+                spellcheck="false"
+              >
+              <p class="field__error" id="err-transactionId" role="alert"></p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column (Desktop Sticky) / Below Payment (Mobile): Live Order Summary & CTA -->
+      <aside class="summary-column" aria-label="Order Summary">
+        <div class="summary-ticket">
+          <div class="summary-ticket__header">
+            <h2 class="summary-ticket__title">Order Summary</h2>
+            <span class="summary-ticket__badge mono" id="summaryBadge">HQ Desk</span>
+          </div>
+
+          <div class="summary-ticket__body">
+            <!-- Exact 2-column summary layout matching UI Guide -->
+            <div class="summary-grid">
+              <div class="summary-customer">
+                <div class="summary-kv">
+                  <span class="summary-kv__label">Name</span>
+                  <span id="sumName" class="summary-kv__val summary-kv__val--empty">Not entered</span>
+                </div>
+                <div class="summary-kv">
+                  <span class="summary-kv__label">Floor No.</span>
+                  <span id="sumFloor" class="summary-kv__val summary-kv__val--empty">Not entered</span>
+                </div>
+              </div>
+
+              <div class="summary-items">
+                <div class="summary-item-line" id="sumRowMilk">
+                  <span class="summary-item-line__name">Milk</span>
+                  <span class="summary-item-line__qty mono"><strong id="sumMilk">0</strong> Liter(s)</span>
+                </div>
+                <div class="summary-item-line" id="sumRowYogurt">
+                  <span class="summary-item-line__name">Yogurt</span>
+                  <span class="summary-item-line__qty mono"><strong id="sumYogurt">0</strong> Kg</span>
+                </div>
+                <div class="summary-item-line" id="sumRowMatha">
+                  <span class="summary-item-line__name">Matha</span>
+                  <span class="summary-item-line__qty mono"><strong id="sumMatha">0</strong> Liter(s)</span>
+                </div>
+              </div>
+            </div>
+
+            <hr class="ticket-divider">
+
+            <div class="summary-totals">
+              <div class="summary-row summary-row--bill">
+                <span class="summary-row__label">Total Bill</span>
+                <span id="sumTotal" class="summary-row__bill mono">0 Tk</span>
+              </div>
+
+              <div class="summary-row">
+                <span class="summary-row__label">Payment Method</span>
+                <span id="sumPayment" class="summary-row__val summary-kv__val--empty">Not selected</span>
+              </div>
+
+              <div class="summary-row" id="sumTrxRow" hidden>
+                <span class="summary-row__label">Transaction ID</span>
+                <span id="sumTrxId" class="summary-row__val mono">Pending</span>
+              </div>
+            </div>
+
+            <!-- Form Submission Error Banner -->
+            <div id="submitErrorBanner" class="form-alert" role="alert" hidden></div>
+
+            <!-- Highlighted Order Now Button -->
+            <button type="submit" id="orderNowBtn" class="btn btn--primary btn--submit">
+              <span id="orderNowText">Order Now</span>
+              <svg id="orderNowArrow" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+                <polyline points="12 5 19 12 12 19"/>
+              </svg>
+              <span id="orderNowSpinner" class="spinner" hidden aria-hidden="true"></span>
+            </button>
+
+            <div class="summary-footnote">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <span>Delivery available 02:00pm to 05:00pm · Pickup at 14th Floor Reception</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </form>
+  </main>
+
+  <!-- Page Footer with Delivery Window Notice -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="delivery-notice">
+        <svg class="icon icon--red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <p class="delivery-notice__text">
+          <strong>Delivery Hours:</strong> Delivery is only available from <span class="mono-strong">02:00pm to 05:00pm</span>.
+        </p>
+      </div>
+
+      <div class="footer-meta">
+        <span>Pickup: The Reception (14th Floor)</span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>Need Help? Call <a href="tel:+8801760967766" class="footer-link mono">01760967766</a></span>
+        <span class="footer-sep" aria-hidden="true">·</span>
+        <span>Anwar Organic Daily HQ Sales</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Order Confirmation Pop-up Card -->
+  <div id="confirmationModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal-card">
+      <div class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+
+      <h2 id="confirmTitle" class="modal-card__title">Thanks for your order</h2>
+      <p class="modal-card__pickup">Please collect your dairies from <strong class="nowrap">The Reception (14th Floor)</strong></p>
+
+      <div class="modal-delivery-pill">
+        <svg class="icon-sm icon--red" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="12 6 12 12 16 14"/>
+        </svg>
+        <span>Delivery is only available from <strong>02:00pm to 05:00pm</strong></span>
+      </div>
+
+      <div id="confirmSyncNote" class="modal-sync-note" hidden></div>
+
+      <div class="confirm-receipt" id="confirmReceipt">
+        <!-- Populated dynamically with the placed order recap -->
+      </div>
+
+      <p class="modal-card__help">
+        Need Help? Call: <a href="tel:+8801760967766" class="help-phone-link mono">01760967766</a>
+      </p>
+
+      <button type="button" id="newOrderBtn" class="btn btn--primary btn--full">Place Another Order</button>
+    </div>
+  </div>
+
+  <!-- Install App Guide Modal (Fallback when native prompt is unavailable, e.g. iOS Safari) -->
+  <div id="installModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle" hidden>
+    <div class="modal-card modal-card--compact">
+      <div class="install-modal-head">
+        <img src="./assets/icons/icon-192.png" alt="Anwar Organic App Icon" class="install-app-icon" width="48" height="48">
+        <div>
+          <h2 id="installModalTitle" class="modal-card__title modal-card__title--left">Install Anwar Organic</h2>
+          <p class="install-modal-sub">Add to your home screen for one-tap HQ ordering</p>
+        </div>
+      </div>
+
+      <ol id="installStepsList" class="install-steps"></ol>
+
+      <button type="button" id="closeInstallModalBtn" class="btn btn--secondary btn--full">Done</button>
+    </div>
+  </div>
+
+  <script src="./config.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
