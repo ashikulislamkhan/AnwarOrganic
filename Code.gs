@@ -206,7 +206,8 @@ function validateAndNormalizeOrder(data, websiteDataSheet) {
   const allowedMethods = [
     "Cash (Reception)",
     "Cash (Business Analyst)",
-    "bKash"
+    "bKash",
+    "Due"
   ];
   if (allowedMethods.indexOf(paymentMethod) === -1) {
     throw new Error("Invalid payment method.");

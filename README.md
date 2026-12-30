@@ -20,6 +20,7 @@ Progressive Web App for Anwar Organic's daily headquarters dairy ordering and sa
 - **Cash (Reception)**
 - **Cash (Business Analyst)**
 - **bKash** — Personal `01753932582` (`SEND MONEY`), Reference: `AnwarOrganic`, required `Transaction ID`
+- **Due**
 
 ## Connecting the Google Sheets Backend (`Code.gs`)
 
