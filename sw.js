@@ -1,4 +1,4 @@
-const CACHE_NAME = "anwar-organic-pwa-v5";
+const CACHE_NAME = "anwar-organic-pwa-v6";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
